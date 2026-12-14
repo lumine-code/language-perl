@@ -29,6 +29,38 @@ describe("Perl Tree-sitter grammar", () => {
     return editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
   }
 
+  it("distinguishes integer ranges without spaces from decimal numbers", async () => {
+    await openPerl(
+      [
+        "my @range = (1..10);",
+        "my @exclusive = (1...10);",
+        "my @thousands = (1_000..1_002);",
+        "my @indices = (0..$#range-1);",
+        "my @spaced = (1 .. 10);",
+        "my @hex = (0x1..0x3);",
+        "my $trailing = 1.;",
+        "my $fraction = 1.25;",
+      ].join("\n"),
+    );
+    const root = editor.getBuffer().languageMode.tree.rootNode;
+    const operators = root
+      .descendantsOfType("binary_expression")
+      .map((node) => [node.text, node.childForFieldName("operator").text]);
+    expect(operators).toEqual([
+      ["1..10", ".."],
+      ["1...10", "..."],
+      ["1_000..1_002", ".."],
+      ["0..$#range-1", ".."],
+      ["$#range-1", "-"],
+      ["1 .. 10", ".."],
+      ["0x1..0x3", ".."],
+    ]);
+    const numbers = root.descendantsOfType("number").map((node) => node.text);
+    expect(numbers).toContain("1_000");
+    expect(numbers).toContain("1.");
+    expect(numbers).toContain("1.25");
+  });
+
   it("highlights native classes, fields and methods", async () => {
     await openPerl("class Foo {\n  field $bar;\n  method baz { return $bar; }\n}\n");
 

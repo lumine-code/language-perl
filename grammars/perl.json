@@ -16,7 +16,7 @@
     "start": "# "
   },
   "treeSitter": {
-    "parserSource": "github:tree-sitter-perl/tree-sitter-perl#b5093852a9403eefd1ff87ea932bae141737d57c",
+    "parserSource": "github:tree-sitter-perl/tree-sitter-perl#958801eabfa4c0e4e5d7fc618d76836b65ef43a9",
     "wasmBuildTool": "tree-sitter-cli#v0.27.2",
     "grammar": "perl.wasm",
     "tagsQuerySupportsLocalPath": true,
