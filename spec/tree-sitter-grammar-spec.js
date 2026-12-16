@@ -61,6 +61,32 @@ describe("Perl Tree-sitter grammar", () => {
     expect(numbers).toContain("1.25");
   });
 
+  it("parses digit-led segments in qualified package, function and variable names", async () => {
+    await openPerl(
+      [
+        "package Encode::KR::2022_KR;",
+        "package Foo::1;",
+        "package Foo::Bar;",
+        "Foo::9x::f();",
+        "print $Foo::9x::var;",
+        "print $::9;",
+      ].join("\n"),
+    );
+    const root = editor.getBuffer().languageMode.tree.rootNode;
+    const packages = root
+      .descendantsOfType("package_statement")
+      .map((node) => node.childForFieldName("name").text);
+    expect(packages).toEqual(["Encode::KR::2022_KR", "Foo::1", "Foo::Bar"]);
+    const functions = root
+      .descendantsOfType("function_call_expression")
+      .map((node) => node.childForFieldName("function").text);
+    expect(functions).toEqual(["Foo::9x::f"]);
+    expect(root.descendantsOfType("varname").map((node) => node.text)).toEqual([
+      "Foo::9x::var",
+      "::9",
+    ]);
+  });
+
   it("highlights native classes, fields and methods", async () => {
     await openPerl("class Foo {\n  field $bar;\n  method baz { return $bar; }\n}\n");
 
