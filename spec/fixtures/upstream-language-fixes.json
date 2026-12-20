@@ -29,5 +29,27 @@
     "name": "sigils before hash remain literal",
     "text": "my $s = \"a@#b\";\nmy $tail = 1;\n",
     "lastAssignment": "my $tail = 1"
+  },
+  {
+    "name": "boolean calls and standalone booleans remain distinct",
+    "text": "my $result = true(1);\nmy $flag = false;\n",
+    "types": {
+      "boolean": 1,
+      "function_call_expression": 1
+    },
+    "field": {
+      "type": "function_call_expression",
+      "field": "function",
+      "text": "true"
+    }
+  },
+  {
+    "name": "octal and version literals remain whole",
+    "text": "my $mode = 0o17;\nmy $version = 1.2.3;\n",
+    "types": {
+      "number": 1,
+      "version": 1
+    },
+    "lastAssignment": "my $version = 1.2.3"
   }
 ]

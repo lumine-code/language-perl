@@ -97,6 +97,9 @@ Resolved commit: 958801eabfa4c0e4e5d7fc618d76836b65ef43a9
 Parser source: github:tree-sitter-perl/tree-sitter-perl#7dec31cccdfb568661e0588e20475f57dc76a6e8
 Resolved commit: 7dec31cccdfb568661e0588e20475f57dc76a6e8
 
+Parser source: github:tree-sitter-perl/tree-sitter-perl#3a6b22bc7882eac642be12e6ec92a2e7e79f50df
+Resolved commit: 3a6b22bc7882eac642be12e6ec92a2e7e79f50df
+
 Original file: LICENSE
 
 Copyright 2025 Avishai "Veesh" Goldman
