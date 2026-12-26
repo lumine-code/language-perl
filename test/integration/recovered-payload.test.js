@@ -1,15 +1,12 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("language-perl recovered multiline payload", () => {
   let editor;
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-perl");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.perl"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-perl", "source.perl");
     editor.update({ tabLength: 4, softTabs: true });
     await editor.whenGrammarSettled();
   });
-  afterEach(() => editor?.destroy());
 
   for (const { opener, punctuation, control } of [
     { opener: "my $value = q(", punctuation: "{", control: "my $value = q(raw);\nmy @values = (" },

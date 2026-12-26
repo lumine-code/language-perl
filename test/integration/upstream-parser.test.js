@@ -1,15 +1,11 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("Perl parenthesized calls", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-perl");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.perl"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-perl", "source.perl");
   });
-
-  afterEach(() => editor?.destroy());
 
   it("keeps a hash element as a normal call argument", async () => {
     editor.setText("foo($h{x}, 1);\nf($x), $y;\n");
@@ -112,13 +108,9 @@ describe("Perl upstream quoted whitespace", () => {
   const CASES = require("../../spec/fixtures/upstream-whitespace.json");
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-perl");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.perl"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-perl", "source.perl");
   });
-
-  afterEach(() => editor?.destroy());
 
   function check(test) {
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);

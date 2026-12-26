@@ -1,17 +1,13 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 const CASES = require("../../spec/fixtures/upstream-recovery.json");
 
 describe("Perl upstream quote recovery", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-perl");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.perl"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-perl", "source.perl");
   });
-
-  afterEach(() => editor?.destroy());
 
   const rootNode = () => editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
   const shape = (node) =>
