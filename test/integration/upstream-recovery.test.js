@@ -1,4 +1,6 @@
-const CASES = require("./fixtures/upstream-recovery.json");
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const CASES = require("../../spec/fixtures/upstream-recovery.json");
 
 describe("Perl upstream quote recovery", () => {
   let editor;
@@ -18,18 +20,19 @@ describe("Perl upstream quote recovery", () => {
   for (const test of CASES) {
     it(test.name + " through incremental edits and undo", async () => {
       editor.setText(test.text);
-      expect(await editor.whenGrammarSettled()).toBe(true);
-      expect(shape(rootNode())).toBe(test.tree);
+      assert.equal(await editor.whenGrammarSettled(), true);
+      assert.equal(shape(rootNode()), test.tree);
       editor.getBuffer().clearUndoStack();
       editor.getBuffer().append("my $upstream_tail = 99;\n");
-      expect(await editor.whenGrammarSettled()).toBe(true);
-      expect(rootNode().descendantsOfType("assignment_expression").at(-1)?.text).toBe(
+      assert.equal(await editor.whenGrammarSettled(), true);
+      assert.equal(
+        rootNode().descendantsOfType("assignment_expression").at(-1)?.text,
         "my $upstream_tail = 99",
       );
       editor.undo();
-      expect(await editor.whenGrammarSettled()).toBe(true);
-      expect(editor.getText()).toBe(test.text);
-      expect(shape(rootNode())).toBe(test.tree);
+      assert.equal(await editor.whenGrammarSettled(), true);
+      assert.equal(editor.getText(), test.text);
+      assert.equal(shape(rootNode()), test.tree);
     });
   }
 });

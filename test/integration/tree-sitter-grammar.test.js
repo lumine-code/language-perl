@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const HIGHLIGHTS_PATH = path.join(__dirname, "..", "grammars", "perl-highlights.scm");
+const HIGHLIGHTS_PATH = path.join(__dirname, "../..", "grammars", "perl-highlights.scm");
 
 describe("Perl Tree-sitter grammar", () => {
   let editor;
@@ -18,14 +20,15 @@ describe("Perl Tree-sitter grammar", () => {
     editor.setText(text);
     editor.setGrammar(lumine.grammars.grammarForScopeName("source.perl"));
     await editor.getBuffer().languageMode.ready;
-    expect(editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError).toBe(
+    assert.equal(
+      editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError,
       false,
     );
   }
 
   function scopesFor(row, word) {
     const column = editor.lineTextForBufferRow(row).indexOf(word);
-    expect(column).toBeGreaterThanOrEqual(0);
+    assert.ok(column >= 0);
     return editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
   }
 
@@ -46,7 +49,7 @@ describe("Perl Tree-sitter grammar", () => {
     const operators = root
       .descendantsOfType("binary_expression")
       .map((node) => [node.text, node.childForFieldName("operator").text]);
-    expect(operators).toEqual([
+    assert.deepEqual(operators, [
       ["1..10", ".."],
       ["1...10", "..."],
       ["1_000..1_002", ".."],
@@ -56,9 +59,9 @@ describe("Perl Tree-sitter grammar", () => {
       ["0x1..0x3", ".."],
     ]);
     const numbers = root.descendantsOfType("number").map((node) => node.text);
-    expect(numbers).toContain("1_000");
-    expect(numbers).toContain("1.");
-    expect(numbers).toContain("1.25");
+    assert.ok(numbers.includes("1_000"));
+    assert.ok(numbers.includes("1."));
+    assert.ok(numbers.includes("1.25"));
   });
 
   it("parses digit-led segments in qualified package, function and variable names", async () => {
@@ -76,25 +79,25 @@ describe("Perl Tree-sitter grammar", () => {
     const packages = root
       .descendantsOfType("package_statement")
       .map((node) => node.childForFieldName("name").text);
-    expect(packages).toEqual(["Encode::KR::2022_KR", "Foo::1", "Foo::Bar"]);
+    assert.deepEqual(packages, ["Encode::KR::2022_KR", "Foo::1", "Foo::Bar"]);
     const functions = root
       .descendantsOfType("function_call_expression")
       .map((node) => node.childForFieldName("function").text);
-    expect(functions).toEqual(["Foo::9x::f"]);
-    expect(root.descendantsOfType("varname").map((node) => node.text)).toEqual([
-      "Foo::9x::var",
-      "::9",
-    ]);
+    assert.deepEqual(functions, ["Foo::9x::f"]);
+    assert.deepEqual(
+      root.descendantsOfType("varname").map((node) => node.text),
+      ["Foo::9x::var", "::9"],
+    );
   });
 
   it("highlights native classes, fields and methods", async () => {
     await openPerl("class Foo {\n  field $bar;\n  method baz { return $bar; }\n}\n");
 
-    expect(scopesFor(0, "class")).toContain("keyword.control.import.perl");
-    expect(scopesFor(0, "Foo")).toContain("support.type.perl");
-    expect(scopesFor(1, "field")).toContain("keyword.control.perl");
-    expect(scopesFor(2, "method")).toContain("storage.type.function.perl");
-    expect(scopesFor(2, "baz")).toContain("entity.name.function.method.perl");
+    assert.ok(scopesFor(0, "class").includes("keyword.control.import.perl"));
+    assert.ok(scopesFor(0, "Foo").includes("support.type.perl"));
+    assert.ok(scopesFor(1, "field").includes("keyword.control.perl"));
+    assert.ok(scopesFor(2, "method").includes("storage.type.function.perl"));
+    assert.ok(scopesFor(2, "baz").includes("entity.name.function.method.perl"));
   });
 
   it("highlights Moo and Moose attribute declarations", async () => {
@@ -103,8 +106,8 @@ describe("Perl Tree-sitter grammar", () => {
     );
 
     for (const row of [2, 3, 4]) {
-      expect(scopesFor(row, "has")).toContain("storage.modifier.perl");
-      expect(scopesFor(row, "has")).not.toContain("entity.name.function.perl");
+      assert.ok(scopesFor(row, "has").includes("storage.modifier.perl"));
+      assert.ok(!scopesFor(row, "has").includes("entity.name.function.perl"));
     }
   });
 
@@ -112,10 +115,10 @@ describe("Perl Tree-sitter grammar", () => {
     await openPerl('has(bar);\n$obj->has("bar");\nmy %options = (has => 1);\nmy $word = "has";\n');
 
     for (const row of [0, 1, 2, 3]) {
-      expect(scopesFor(row, "has")).not.toContain("storage.modifier.perl");
+      assert.ok(!scopesFor(row, "has").includes("storage.modifier.perl"));
     }
-    expect(scopesFor(0, "has")).toContain("entity.name.function.perl");
-    expect(scopesFor(1, "has")).toContain("support.other.function.method.perl");
+    assert.ok(scopesFor(0, "has").includes("entity.name.function.perl"));
+    assert.ok(scopesFor(1, "has").includes("support.other.function.method.perl"));
   });
 
   it("does not treat runs of line comments as folds", async () => {
@@ -124,18 +127,20 @@ describe("Perl Tree-sitter grammar", () => {
     editor.setGrammar(lumine.grammars.grammarForScopeName("source.perl"));
     await editor.getBuffer().languageMode.ready;
 
-    expect(editor.getBuffer().languageMode.getFoldableRanges()).toEqual([]);
+    assert.deepEqual(editor.getBuffer().languageMode.getFoldableRanges(), []);
   });
 
   it("keeps autoquoted hash values local inside a 6000-pair list", async () => {
     const querySource = fs.readFileSync(HIGHLIGHTS_PATH, "utf8");
-    expect(querySource).not.toMatch(/\(_\s+\(autoquoted_bareword\)\s+\(bareword\)/);
-    expect(querySource).toContain('(#is? test.typeAt "previousNamedSibling autoquoted_bareword")');
-    expect(querySource).not.toMatch(/\(_\s+(?:operator:|modifiers:|\[\s*array:)/);
-    expect(querySource).toContain("(#is? test.field operator)");
-    expect(querySource).toContain("(#is? test.field modifiers)");
-    expect(querySource).toContain("(#is? test.field array)");
-    expect(querySource).toContain("(#is? test.field hash)");
+    assert.doesNotMatch(querySource, /\(_\s+\(autoquoted_bareword\)\s+\(bareword\)/);
+    assert.ok(
+      querySource.includes('(#is? test.typeAt "previousNamedSibling autoquoted_bareword")'),
+    );
+    assert.doesNotMatch(querySource, /\(_\s+(?:operator:|modifiers:|\[\s*array:)/);
+    assert.ok(querySource.includes("(#is? test.field operator)"));
+    assert.ok(querySource.includes("(#is? test.field modifiers)"));
+    assert.ok(querySource.includes("(#is? test.field array)"));
+    assert.ok(querySource.includes("(#is? test.field hash)"));
 
     editor = await lumine.workspace.open("hash-locality.pl");
     const lines = ["my %hash = ("];
@@ -147,13 +152,17 @@ describe("Perl Tree-sitter grammar", () => {
     editor.setGrammar(lumine.grammars.grammarForScopeName("source.perl"));
     const languageMode = editor.getBuffer().languageMode;
     await languageMode.ready;
-    expect(editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError).toBe(
+    assert.equal(
+      editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError,
       false,
     );
 
     const valueColumn = editor.lineTextForBufferRow(1).indexOf("value_0");
-    expect(editor.scopeDescriptorForBufferPosition([1, valueColumn]).getScopesArray()).toContain(
-      "constant.other.perl",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([1, valueColumn])
+        .getScopesArray()
+        .includes("constant.other.perl"),
     );
     const startRow = 2998;
     const endRow = startRow + 6;
@@ -163,11 +172,12 @@ describe("Perl Tree-sitter grammar", () => {
       startPosition: new Point(startRow, 0),
       endPosition: new Point(endRow, 0),
     });
-    expect(captures.length).toBeLessThanOrEqual(128);
-    expect(
+    assert.ok(captures.length <= 128);
+    assert.equal(
       captures
         .filter(({ name }) => name === "constant.other.perl")
         .every(({ node }) => node.startPosition.row >= startRow && node.startPosition.row < endRow),
-    ).toBe(true);
+      true,
+    );
   });
 });

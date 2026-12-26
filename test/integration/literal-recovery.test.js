@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Literal recovery in perl", () => {
   let editor;
   beforeEach(async () => {
@@ -16,10 +18,8 @@ describe("Literal recovery in perl", () => {
     editor.setCursorBufferPosition([row, Infinity]);
     editor.insertText("\n", { autoIndent: true, autoIndentNewline: true });
     await editor.whenGrammarSettled();
-    expect(editor.lineTextForBufferRow(row + 1))
-      .withContext(source)
-      .toBe(" ".repeat(columns));
-    expect(editor.getCursorBufferPosition().column).withContext(source).toBe(columns);
+    assert.equal(editor.lineTextForBufferRow(row + 1), " ".repeat(columns), source);
+    assert.equal(editor.getCursorBufferPosition().column, columns, source);
   }
 
   for (const [source, columns] of [

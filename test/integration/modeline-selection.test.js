@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("perl modeline selection", () => {
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-perl");
@@ -5,18 +7,22 @@ describe("perl modeline selection", () => {
   it("selects exact Vim aliases", () => {
     for (const field of ["ft", "filetype", "syntax"]) {
       const source = "# vim: set " + field + "=" + "perl" + ":";
-      expect(lumine.grammars.selectGrammar("extensionless", source).scopeName)
-        .withContext(source)
-        .toBe("source.perl");
+      assert.equal(
+        lumine.grammars.selectGrammar("extensionless", source).scopeName,
+        "source.perl",
+        source,
+      );
     }
   });
   it("rejects aliases that only start with the language name", () => {
     for (const field of ["ft", "filetype", "syntax"])
       for (const suffix of ["ish", "_extra", "-extra", ".extra"]) {
         const source = "# vim: set " + field + "=" + "perl" + suffix + ":";
-        expect(lumine.grammars.selectGrammar("extensionless", source).scopeName)
-          .withContext(source)
-          .not.toBe("source.perl");
+        assert.notEqual(
+          lumine.grammars.selectGrammar("extensionless", source).scopeName,
+          "source.perl",
+          source,
+        );
       }
   });
 });

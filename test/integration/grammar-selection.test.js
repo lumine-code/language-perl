@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Perl grammar selection", () => {
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-perl");
@@ -6,13 +8,13 @@ describe("Perl grammar selection", () => {
   it("selects Tree-sitter for a Perl shebang", () => {
     const grammar = lumine.grammars.selectGrammar("run.pl", "#!/usr/bin/env perl\nprint 1;\n");
 
-    expect(grammar.scopeName).toBe("source.perl");
-    expect(grammar.type).toBe("tree-sitter");
+    assert.equal(grammar.scopeName, "source.perl");
+    assert.equal(grammar.type, "tree-sitter");
   });
 
   it("does not claim a Raku/perl6 shebang", () => {
     const grammar = lumine.grammars.selectGrammar("run.p6", "#!/usr/bin/env perl6\nsay 1;\n");
 
-    expect(grammar.scopeName).not.toBe("source.perl");
+    assert.notEqual(grammar.scopeName, "source.perl");
   });
 });

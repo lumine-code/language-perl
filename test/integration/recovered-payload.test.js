@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("language-perl recovered multiline payload", () => {
   let editor;
   beforeEach(async () => {
@@ -29,7 +31,7 @@ describe("language-perl recovered multiline payload", () => {
         editor.setCursorBufferPosition([editor.getLastBufferRow(), Infinity]);
         editor.insertText("\n", { autoIndent: true, autoIndentNewline: true });
         await editor.whenGrammarSettled();
-        expect(editor.lineTextForBufferRow(editor.getLastBufferRow())).toBe("      ");
+        assert.equal(editor.lineTextForBufferRow(editor.getLastBufferRow()), "      ");
         if (step === 0) {
           editor.insertText(punctuation, { autoIndent: true, autoDecreaseIndent: true });
           await editor.whenGrammarSettled();
@@ -44,7 +46,7 @@ describe("language-perl recovered multiline payload", () => {
       for (let pass = 0; pass < 2; pass++) {
         editor.autoIndentBufferRows(0, editor.getLastBufferRow());
         await editor.whenGrammarSettled();
-        expect(editor.getText()).toBe(source);
+        assert.equal(editor.getText(), source);
       }
     });
 
@@ -54,7 +56,7 @@ describe("language-perl recovered multiline payload", () => {
       editor.setCursorBufferPosition([editor.getLastBufferRow(), Infinity]);
       editor.insertText("\n", { autoIndent: true, autoIndentNewline: true });
       await editor.whenGrammarSettled();
-      expect(editor.lineTextForBufferRow(editor.getLastBufferRow())).toBe("    ");
+      assert.equal(editor.lineTextForBufferRow(editor.getLastBufferRow()), "    ");
     });
   }
 });

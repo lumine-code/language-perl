@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Perl parenthesized calls", () => {
   let editor;
 
@@ -13,61 +15,72 @@ describe("Perl parenthesized calls", () => {
     editor.setText("foo($h{x}, 1);\nf($x), $y;\n");
     await editor.languageMode.ready;
     const root = editor.languageMode.tree.rootNode;
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("indirect_object")).toEqual([]);
+    assert.equal(root.hasError, false);
+    assert.deepEqual(root.descendantsOfType("indirect_object"), []);
     const calls = root.descendantsOfType("function_call_expression");
-    expect(calls.map((node) => node.text)).toEqual(["foo($h{x}, 1)", "f($x)"]);
-    expect(calls[0].childForFieldName("arguments").namedChildren[0].type).toBe(
+    assert.deepEqual(
+      calls.map((node) => node.text),
+      ["foo($h{x}, 1)", "f($x)"],
+    );
+    assert.equal(
+      calls[0].childForFieldName("arguments").namedChildren[0].type,
       "hash_element_expression",
     );
   });
 
   it("parses interpolated subscripts when their opener is also the quote delimiter", async () => {
     editor.setText("qq{$h{a}};\nqq[$a[0]];\nqq{@h{a}};\nqq{$h{$k}{x} {y}};\n");
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("hash_element_expression").map((node) => node.text)).toEqual([
-      "$h{a}",
-      "$h{$k}{x}",
-      "$h{$k}",
-    ]);
-    expect(root.descendantsOfType("array_element_expression")[0].text).toBe("$a[0]");
-    expect(root.descendantsOfType("slice_expression")[0].text).toBe("@h{a}");
+    assert.equal(root.hasError, false);
+    assert.deepEqual(
+      root.descendantsOfType("hash_element_expression").map((node) => node.text),
+      ["$h{a}", "$h{$k}{x}", "$h{$k}"],
+    );
+    assert.equal(root.descendantsOfType("array_element_expression")[0].text, "$a[0]");
+    assert.equal(root.descendantsOfType("slice_expression")[0].text, "@h{a}");
     editor.getBuffer().append("my $tail = 2;\n");
-    expect(await editor.whenGrammarSettled()).toBe(true);
-    expect(editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError).toBe(
+    assert.equal(await editor.whenGrammarSettled(), true);
+    assert.equal(
+      editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError,
       false,
     );
   });
 
   it("leaves literal and whitespace-separated quote brackets as string content", async () => {
     editor.setText('qq{[{"a":1}]};\nqq{\\n{x}};\nqq{$a {x}};\n');
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("hash_element_expression")).toEqual([]);
-    expect(root.descendantsOfType("array_element_expression")).toEqual([]);
-    expect(root.descendantsOfType("scalar").map((node) => node.text)).toEqual(["$a"]);
+    assert.equal(root.hasError, false);
+    assert.deepEqual(root.descendantsOfType("hash_element_expression"), []);
+    assert.deepEqual(root.descendantsOfType("array_element_expression"), []);
+    assert.deepEqual(
+      root.descendantsOfType("scalar").map((node) => node.text),
+      ["$a"],
+    );
   });
 
   it("scopes only prototype parentheses, including an empty prototype", async () => {
     editor.setText("sub empty ();\nsub filled ($$);\n");
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     const scopes = (row, column) =>
       editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
     for (const row of [0, 1]) {
-      expect(scopes(row, 10 + row)).toContain(
-        "punctuation.definition.expression.begin.bracket.round.perl",
+      assert.ok(
+        scopes(row, 10 + row).includes(
+          "punctuation.definition.expression.begin.bracket.round.perl",
+        ),
       );
-      expect(scopes(row, row === 0 ? 11 : 14)).toContain(
-        "punctuation.definition.expression.end.bracket.round.perl",
+      assert.ok(
+        scopes(row, row === 0 ? 11 : 14).includes(
+          "punctuation.definition.expression.end.bracket.round.perl",
+        ),
       );
     }
-    expect(scopes(1, 12)).not.toContain(
-      "punctuation.definition.expression.begin.bracket.round.perl",
+    assert.ok(
+      !scopes(1, 12).includes("punctuation.definition.expression.begin.bracket.round.perl"),
     );
-    expect(scopes(1, 13)).not.toContain("punctuation.definition.expression.end.bracket.round.perl");
+    assert.ok(!scopes(1, 13).includes("punctuation.definition.expression.end.bracket.round.perl"));
   });
 
   for (const [name, text] of [
@@ -85,18 +98,18 @@ describe("Perl parenthesized calls", () => {
     it(`parses ${name} and preserves scanner state through edits`, async () => {
       editor.setText(text);
       await editor.languageMode.ready;
-      expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+      assert.equal(editor.languageMode.tree.rootNode.hasError, false);
       editor.getBuffer().append("my $tail = 2;\n");
       await editor.languageMode.atTransactionEnd();
       const root = editor.languageMode.tree.rootNode;
-      expect(root.hasError).toBe(false);
-      expect(root.descendantsOfType("assignment_expression").at(-1).text).toBe("my $tail = 2");
+      assert.equal(root.hasError, false);
+      assert.equal(root.descendantsOfType("assignment_expression").at(-1).text, "my $tail = 2");
     });
   }
 });
 
 describe("Perl upstream quoted whitespace", () => {
-  const CASES = require("./fixtures/upstream-whitespace.json");
+  const CASES = require("../../spec/fixtures/upstream-whitespace.json");
   let editor;
 
   beforeEach(async () => {
@@ -109,8 +122,9 @@ describe("Perl upstream quoted whitespace", () => {
 
   function check(test) {
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("string_content").map((node) => node.text)).toEqual(
+    assert.equal(root.hasError, false);
+    assert.deepEqual(
+      root.descendantsOfType("string_content").map((node) => node.text),
       test.contents,
     );
   }
@@ -118,15 +132,15 @@ describe("Perl upstream quoted whitespace", () => {
   for (const test of CASES) {
     it(test.name + " through incremental edits and undo", async () => {
       editor.setText(test.text);
-      expect(await editor.whenGrammarSettled()).toBe(true);
+      assert.equal(await editor.whenGrammarSettled(), true);
       check(test);
       editor.getBuffer().clearUndoStack();
       editor.getBuffer().append("my $upstream_tail = 99;\n");
-      expect(await editor.whenGrammarSettled()).toBe(true);
+      assert.equal(await editor.whenGrammarSettled(), true);
       check(test);
       editor.undo();
-      expect(await editor.whenGrammarSettled()).toBe(true);
-      expect(editor.getText()).toBe(test.text);
+      assert.equal(await editor.whenGrammarSettled(), true);
+      assert.equal(editor.getText(), test.text);
       check(test);
     });
   }

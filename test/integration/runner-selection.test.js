@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("perl interpreter selection", () => {
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-perl");
@@ -10,9 +12,11 @@ describe("perl interpreter selection", () => {
         "#!/usr/bin/env.exe -S " + runner + " --version",
         "#!C:\\bin\\" + runner,
       ]) {
-        expect(lumine.grammars.selectGrammar("extensionless", source).scopeName)
-          .withContext(source)
-          .toBe("source.perl");
+        assert.equal(
+          lumine.grammars.selectGrammar("extensionless", source).scopeName,
+          "source.perl",
+          source,
+        );
       }
     }
   });
@@ -25,17 +29,20 @@ describe("perl interpreter selection", () => {
       "#!/usr/bin/env printf " + runner,
       "#!/usr/bin/other /tmp/" + runner,
     ]) {
-      expect(lumine.grammars.selectGrammar("extensionless", source).scopeName)
-        .withContext(source)
-        .not.toBe("source.perl");
+      assert.notEqual(
+        lumine.grammars.selectGrammar("extensionless", source).scopeName,
+        "source.perl",
+        source,
+      );
     }
   });
   it("honors an explicit user file association", () => {
     try {
       lumine.config.set("core.customFileTypes", { "source.perl": ["custom-recheck"] });
-      expect(
+      assert.equal(
         lumine.grammars.selectGrammar("script.custom-recheck", "#!/usr/bin/other").scopeName,
-      ).toBe("source.perl");
+        "source.perl",
+      );
     } finally {
       lumine.config.unset("core.customFileTypes");
     }

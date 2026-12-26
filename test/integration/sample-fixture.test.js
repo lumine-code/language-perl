@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
 // The fixture beside this file is a plain sample of the language — the file to
@@ -11,12 +13,15 @@ describe("Perl sample fixtures", () => {
   });
 
   it("parses sample.pl without error", async () => {
-    const editor = await lumine.workspace.open(path.join(__dirname, "fixtures", "sample.pl"));
+    const editor = await lumine.workspace.open(
+      path.join(__dirname, "../../spec/fixtures", "sample.pl"),
+    );
     const languageMode = editor.getBuffer().getLanguageMode();
     await languageMode.ready;
 
-    expect(editor.getGrammar().scopeName).toBe("source.perl");
-    expect(editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError).toBe(
+    assert.equal(editor.getGrammar().scopeName, "source.perl");
+    assert.equal(
+      editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError,
       false,
     );
   });
